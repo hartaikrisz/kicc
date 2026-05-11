@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pince – Italnyilvántartó</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      background: #1a0a05;
+      color: #f0e6d3;
+      min-height: 100vh;
+    }
+
+    header {
+      background: linear-gradient(135deg, #3d0c02 0%, #6b1a0a 100%);
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.5);
+    }
+    header h1 { font-size: 1.8rem; font-weight: 700; letter-spacing: 0.05em; }
+    header span { font-size: 2rem; }
+
+    .container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+
+    /* Stats bar */
+    .stats {
+      display: flex; gap: 1rem; margin-bottom: 2rem; flex-wrap: wrap;
+    }
+    .stat-card {
+      flex: 1; min-width: 120px;
+      background: #2d1008;
+      border: 1px solid #5a2010;
+      border-radius: 12px;
+      padding: 1rem 1.5rem;
+      text-align: center;
+    }
+    .stat-card .num { font-size: 2rem; font-weight: 700; color: #e8a87c; }
+    .stat-card .label { font-size: 0.8rem; color: #b08060; margin-top: 0.25rem; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    /* Controls */
+    .controls {
+      display: flex; gap: 0.75rem; margin-bottom: 1.5rem; flex-wrap: wrap;
+    }
+    .controls input, .controls select {
+      flex: 1; min-width: 150px;
+      background: #2d1008; border: 1px solid #5a2010; border-radius: 8px;
+      color: #f0e6d3; padding: 0.6rem 1rem; font-size: 0.95rem;
+    }
+    .controls input::placeholder { color: #7a5040; }
+    .controls input:focus, .controls select:focus { outline: none; border-color: #c0501a; }
+
+    .btn {
+      padding: 0.6rem 1.4rem; border: none; border-radius: 8px;
+      cursor: pointer; font-size: 0.95rem; font-weight: 600; transition: opacity 0.15s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: #c0501a; color: #fff; }
+    .btn-danger  { background: #8b1a1a; color: #fff; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+    .btn-edit    { background: #3a5a2a; color: #fff; padding: 0.4rem 0.8rem; font-size: 0.85rem; }
+
+    /* Table */
+    .table-wrap { overflow-x: auto; border-radius: 12px; border: 1px solid #5a2010; }
+    table { width: 100%; border-collapse: collapse; }
+    th {
+      background: #3d0c02; text-align: left;
+      padding: 0.85rem 1rem; font-size: 0.8rem;
+      text-transform: uppercase; letter-spacing: 0.06em; color: #b08060;
+    }
+    td { padding: 0.8rem 1rem; border-top: 1px solid #2d1008; vertical-align: middle; }
+    tr:nth-child(even) td { background: #220c05; }
+    tr:hover td { background: #2d1008; }
+
+    .badge {
+      display: inline-block; padding: 0.2rem 0.6rem; border-radius: 20px;
+      font-size: 0.78rem; font-weight: 600;
+    }
+    .badge-voros    { background: #5a1010; color: #f4a0a0; }
+    .badge-feher    { background: #4a4a10; color: #f0f080; }
+    .badge-roze     { background: #5a1040; color: #f4a0d0; }
+    .badge-sorbet   { background: #2a3a5a; color: #a0c0f0; }
+    .badge-palinka  { background: #3a2a0a; color: #f0c060; }
+    .badge-egyeb    { background: #2a3a2a; color: #a0d0a0; }
+
+    .qty-cell { display: flex; align-items: center; gap: 0.5rem; }
+    .qty-btn  {
+      width: 26px; height: 26px; border: 1px solid #5a2010; background: #2d1008;
+      color: #f0e6d3; border-radius: 6px; cursor: pointer; font-size: 1rem;
+      display: flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .qty-btn:hover { background: #5a2010; }
+
+    /* Modal */
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0;
+      background: rgba(0,0,0,0.7); z-index: 100;
+      align-items: center; justify-content: center;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: #2d1008; border: 1px solid #5a2010; border-radius: 16px;
+      padding: 2rem; width: 100%; max-width: 480px; margin: 1rem;
+    }
+    .modal h2 { margin-bottom: 1.5rem; font-size: 1.3rem; }
+    .form-group { margin-bottom: 1rem; }
+    .form-group label { display: block; font-size: 0.85rem; color: #b08060; margin-bottom: 0.35rem; }
+    .form-group input, .form-group select, .form-group textarea {
+      width: 100%; background: #1a0a05; border: 1px solid #5a2010;
+      border-radius: 8px; color: #f0e6d3; padding: 0.6rem 1rem; font-size: 0.95rem;
+      font-family: inherit;
+    }
+    .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+      outline: none; border-color: #c0501a;
+    }
+    .form-row { display: flex; gap: 0.75rem; }
+    .form-row .form-group { flex: 1; }
+    .modal-actions { display: flex; gap: 0.75rem; justify-content: flex-end; margin-top: 1.5rem; }
+    .btn-cancel { background: #3a1a0a; color: #b08060; }
+
+    .empty {
+      text-align: center; padding: 4rem 2rem;
+      color: #7a5040; font-size: 1.1rem;
+    }
+    .empty .icon { font-size: 3rem; margin-bottom: 1rem; }
+  </style>
+</head>
+<body>
+
+<header>
+  <span>🍷</span>
+  <h1>Pince – Italnyilvántartó</h1>
+</header>
+
+<div class="container">
+
+  <div class="stats">
+    <div class="stat-card">
+      <div class="num" id="stat-total">0</div>
+      <div class="label">Összes tétel</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-bottles">0</div>
+      <div class="label">Összes palack</div>
+    </div>
+    <div class="stat-card">
+      <div class="num" id="stat-types">0</div>
+      <div class="label">Különböző típus</div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <input type="text" id="search" placeholder="Keresés neve vagy megjegyzés alapján…" oninput="render()" />
+    <select id="filter-type" onchange="render()">
+      <option value="">Minden típus</option>
+      <option value="voros">Vörös bor</option>
+      <option value="feher">Fehér bor</option>
+      <option value="roze">Rozé</option>
+      <option value="sorbet">Sör / Sörbet</option>
+      <option value="palinka">Pálinka / Tömény</option>
+      <option value="egyeb">Egyéb</option>
+    </select>
+    <button class="btn btn-primary" onclick="openModal()">+ Új ital</button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Megnevezés</th>
+          <th>Típus</th>
+          <th>Évjárat</th>
+          <th>Mennyiség</th>
+          <th>Megjegyzés</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tbody"></tbody>
+    </table>
+    <div id="empty" class="empty" style="display:none">
+      <div class="icon">🍾</div>
+      Még nincs ital felvéve, vagy a keresés nem hozott eredményt.
+    </div>
+  </div>
+</div>
+
+<!-- Modal -->
+<div class="modal-backdrop" id="modal">
+  <div class="modal">
+    <h2 id="modal-title">Új ital felvétele</h2>
+    <div class="form-group">
+      <label>Megnevezés *</label>
+      <input type="text" id="f-name" placeholder="pl. Egerszalóki Bikavér" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Típus *</label>
+        <select id="f-type">
+          <option value="voros">Vörös bor</option>
+          <option value="feher">Fehér bor</option>
+          <option value="roze">Rozé</option>
+          <option value="sorbet">Sör / Sörbet</option>
+          <option value="palinka">Pálinka / Tömény</option>
+          <option value="egyeb">Egyéb</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Évjárat</label>
+        <input type="number" id="f-year" placeholder="pl. 2021" min="1900" max="2100" />
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Mennyiség (palack) *</label>
+      <input type="number" id="f-qty" value="1" min="0" />
+    </div>
+    <div class="form-group">
+      <label>Megjegyzés</label>
+      <textarea id="f-note" rows="2" placeholder="Ár, forrás, ajánlott alkalom…"></textarea>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-cancel" onclick="closeModal()">Mégsem</button>
+      <button class="btn btn-primary" onclick="save()">Mentés</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  const STORE_KEY = 'kicc_pince_v1';
+  const TYPES = {
+    voros:   { label: 'Vörös bor',       badge: 'badge-voros'   },
+    feher:   { label: 'Fehér bor',       badge: 'badge-feher'   },
+    roze:    { label: 'Rozé',            badge: 'badge-roze'    },
+    sorbet:  { label: 'Sör / Sörbet',   badge: 'badge-sorbet'  },
+    palinka: { label: 'Pálinka / Tömény',badge: 'badge-palinka' },
+    egyeb:   { label: 'Egyéb',           badge: 'badge-egyeb'   },
+  };
+
+  let items = JSON.parse(localStorage.getItem(STORE_KEY) || '[]');
+  let editId = null;
+
+  function persist() { localStorage.setItem(STORE_KEY, JSON.stringify(items)); }
+
+  function render() {
+    const q    = document.getElementById('search').value.toLowerCase();
+    const type = document.getElementById('filter-type').value;
+
+    const filtered = items.filter(i =>
+      (!type || i.type === type) &&
+      (!q || i.name.toLowerCase().includes(q) || (i.note || '').toLowerCase().includes(q))
+    );
+
+    const tbody = document.getElementById('tbody');
+    const empty = document.getElementById('empty');
+
+    if (filtered.length === 0) {
+      tbody.innerHTML = '';
+      empty.style.display = '';
+    } else {
+      empty.style.display = 'none';
+      tbody.innerHTML = filtered.map(item => {
+        const t = TYPES[item.type] || TYPES.egyeb;
+        return `
+          <tr>
+            <td><strong>${esc(item.name)}</strong></td>
+            <td><span class="badge ${t.badge}">${t.label}</span></td>
+            <td>${item.year || '–'}</td>
+            <td>
+              <div class="qty-cell">
+                <button class="qty-btn" onclick="changeQty('${item.id}', -1)">−</button>
+                <span>${item.qty}</span>
+                <button class="qty-btn" onclick="changeQty('${item.id}', +1)">+</button>
+              </div>
+            </td>
+            <td>${esc(item.note || '–')}</td>
+            <td style="white-space:nowrap">
+              <button class="btn btn-edit" onclick="openModal('${item.id}')">Szerk.</button>
+              <button class="btn btn-danger" onclick="remove('${item.id}')">Töröl</button>
+            </td>
+          </tr>`;
+      }).join('');
+    }
+
+    // stats
+    document.getElementById('stat-total').textContent   = items.length;
+    document.getElementById('stat-bottles').textContent = items.reduce((s, i) => s + i.qty, 0);
+    document.getElementById('stat-types').textContent   = new Set(items.map(i => i.type)).size;
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  }
+
+  function openModal(id) {
+    editId = id || null;
+    const item = id ? items.find(i => i.id === id) : null;
+    document.getElementById('modal-title').textContent = item ? 'Ital szerkesztése' : 'Új ital felvétele';
+    document.getElementById('f-name').value = item ? item.name  : '';
+    document.getElementById('f-type').value = item ? item.type  : 'voros';
+    document.getElementById('f-year').value = item ? (item.year || '') : '';
+    document.getElementById('f-qty').value  = item ? item.qty   : 1;
+    document.getElementById('f-note').value = item ? (item.note || '') : '';
+    document.getElementById('modal').classList.add('open');
+    document.getElementById('f-name').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('modal').classList.remove('open');
+    editId = null;
+  }
+
+  function save() {
+    const name = document.getElementById('f-name').value.trim();
+    const type = document.getElementById('f-type').value;
+    const year = parseInt(document.getElementById('f-year').value) || null;
+    const qty  = Math.max(0, parseInt(document.getElementById('f-qty').value) || 0);
+    const note = document.getElementById('f-note').value.trim();
+
+    if (!name) { document.getElementById('f-name').focus(); return; }
+
+    if (editId) {
+      const idx = items.findIndex(i => i.id === editId);
+      if (idx !== -1) items[idx] = { ...items[idx], name, type, year, qty, note };
+    } else {
+      items.unshift({ id: crypto.randomUUID(), name, type, year, qty, note });
+    }
+
+    persist();
+    closeModal();
+    render();
+  }
+
+  function remove(id) {
+    if (!confirm('Biztosan törled ezt az italt?')) return;
+    items = items.filter(i => i.id !== id);
+    persist();
+    render();
+  }
+
+  function changeQty(id, delta) {
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    item.qty = Math.max(0, item.qty + delta);
+    persist();
+    render();
+  }
+
+  // Close modal on backdrop click
+  document.getElementById('modal').addEventListener('click', e => {
+    if (e.target === document.getElementById('modal')) closeModal();
+  });
+
+  // Enter to save
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Enter' && document.getElementById('modal').classList.contains('open')) {
+      if (document.activeElement.tagName !== 'TEXTAREA') save();
+    }
+  });
+
+  render();
+</script>
+</body>
+</html>
